@@ -3,146 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pengukur Running Time · Tubes AKA</title>
+<title>Inventori Minimarket: Shell Sort vs Quick Sort · Tubes AKA #32</title>
 <style>
 :root{
-  /* Satu kolom: kontrol di atas, tabel dan grafik berdampingan, hasil siap salin di bawah */
   --navy:#2b2a8f; --red:#c00000; --green:#1e9e6a; --ink:#1f1f2e; --muted:#5b5b75; --line:#dcdcee; --bg:#f4f4fb; --paper:#fff;
   --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "Courier New", monospace;
-  color-scheme: light;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body)}
-main{max-width:1080px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
-header h1{margin:0 0 4px;font-size:24px;color:var(--navy)}
-header p{margin:0;color:var(--muted);max-width:70ch;line-height:1.5}
+main{max-width:1120px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
+header h1{margin:0 0 6px;font-size:23px;color:var(--navy)}
+header p{margin:0;color:var(--muted);line-height:1.5;max-width:85ch}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h2{margin:0 0 10px;font-size:17px;color:var(--navy)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--navy);color:#fff}
+select,input[type="file"]{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--navy);color:#fff}
 button.alt{background:#ececf8;color:var(--navy)}
-button:disabled{opacity:.6;cursor:wait}
-button:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
-.grid{display:grid;grid-template-columns:1fr 1.3fr;gap:16px}
-@media (max-width:800px){.grid{grid-template-columns:1fr}}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
-th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right}
-th{background:var(--navy);color:#fff;text-align:right}
-th:first-child,td:first-child{text-align:left}
-canvas{width:100%;height:340px;display:block}
+button:disabled{opacity:.55;cursor:not-allowed}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.metric{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.metric small{display:block;color:var(--muted);font-size:12px}
+.metric strong{font-size:18px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:1.1fr 1.2fr;gap:16px}
+.table-wrap{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left}
+th{background:var(--navy);color:#fff;position:sticky;top:0}
+td.num,th.num{text-align:right}
+canvas{width:100%;height:320px;display:block}
 .legend{display:flex;gap:16px;font-size:13px;margin-top:6px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-pre{background:#1e1e3f;color:#e8e8ff;border-radius:10px;padding:12px;font-family:var(--mono);font-size:13px;overflow-x:auto;margin:8px 0 0;white-space:pre}
-.status{font-size:14px;color:var(--muted)}
-.note{font-size:13px;color:var(--muted);line-height:1.5}
+pre{background:#1e1e3f;color:#e8e8ff;border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;overflow-x:auto;margin:8px 0 0}
+.status{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ececf8;color:var(--navy)}
+@media (max-width:850px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Pengukur Running Time: Iteratif vs Rekursif</h1>
-    <p>Template Tugas Besar Analisis Kompleksitas Algoritma. Ganti algoritma contoh di <code>src/algoritma.js</code> dengan algoritma dari nomor studi kasus kelompokmu, lalu klik <b>Jalankan pengukuran</b>.</p>
+    <h1>Manajemen Inventori Minimarket — Urutkan Produk per Kategori</h1>
+    <p>Tugas Besar AKA Nomor 32 · <b>Kelompok Kompleksitas Ketintang</b>. Membandingkan <b>Shell Sort (Iteratif)</b> dan <b>Quick Sort (Rekursif)</b> menggunakan <i>Strategy Pattern</i> pada <i>Grocery Inventory and Sales Dataset</i>.</p>
   </header>
 
+  <!-- Status Dataset -->
   <section class="box">
     <div class="row">
-      <button id="run" type="button">Jalankan pengukuran</button>
-      <button id="copy" class="alt" type="button" disabled>Salin tabel (Markdown)</button>
-      <span class="status" id="status" role="status">Algoritma contoh: menjumlahkan elemen array (O(n)).</span>
+      <span class="status" id="dsStatus">Memuat dataset dari <code>../data/Grocery_Inventory_and_Sales_Dataset.csv</code>...</span>
+      <input type="file" id="csvFile" accept=".csv" title="Pilih CSV manual jika tidak memakai Live Server">
     </div>
-    <p class="note">Yang diukur hanya proses algoritma dengan <code>performance.now()</code>, diulang beberapa kali lalu dirata-rata. Data dibuat ulang untuk setiap n, dan dipakai sama untuk kedua versi supaya adil.</p>
+  </section>
+
+  <!-- Bagian 1: Fitur Utama Staf Gudang -->
+  <section class="box">
+    <h2>1. Fitur Urutkan Daftar Produk berdasarkan Kategori (Alfabetis A–Z)</h2>
+    <div class="row">
+      <label for="algoSelect"><b>Pilih Algoritma:</b></label>
+      <select id="algoSelect">
+        <option value="shell">Shell Sort (Iteratif)</option>
+        <option value="quick">Quick Sort (Rekursif)</option>
+      </select>
+      <label for="limitSelect"><b>Jumlah Data:</b></label>
+      <select id="limitSelect">
+        <option value="100">100 produk</option>
+        <option value="250">250 produk</option>
+        <option value="500">500 produk</option>
+        <option value="990" selected>990 produk (Semua)</option>
+      </select>
+      <button id="btnSort" type="button" disabled>Urutkan Produk</button>
+    </div>
+
+    <div class="metrics" id="sortMetrics" style="display:none">
+      <div class="metric"><small>Algoritma Aktif</small><strong id="mAlgo">-</strong></div>
+      <div class="metric"><small>Waktu Eksekusi</small><strong id="mTime">-</strong></div>
+      <div class="metric"><small>Jumlah Perbandingan</small><strong id="mComp">-</strong></div>
+      <div class="metric"><small>Total Produk</small><strong id="mCount">-</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="productTbl">
+        <thead>
+          <tr><th>#</th><th>Kategori (Sort Key)</th><th>Nama Produk</th><th>Supplier</th><th class="num">Stok</th><th class="num">Harga</th></tr>
+        </thead>
+        <tbody><tr><td colspan="6" style="color:var(--muted)">Klik <b>Urutkan Produk</b> untuk menampilkan hasil pengelompokan kategori.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Bagian 2: Benchmark 6 Ukuran Data x 3 Skenario -->
+  <section class="box">
+    <h2>2. Pengujian Running Time (n = 100 s.d. 1000) — Best, Average, Worst Case</h2>
+    <div class="row">
+      <label for="scenarioSelect"><b>Skenario Uji:</b></label>
+      <select id="scenarioSelect">
+        <option value="average" selected>Average Case (Data Acak)</option>
+        <option value="best">Best Case (Terurut / Partisi Seimbang)</option>
+        <option value="worst">Worst Case (Quick Sort: Data Sudah Terurut A–Z)</option>
+      </select>
+      <button id="btnBench" type="button" disabled>Jalankan Benchmark</button>
+      <button id="btnCopy" class="alt" type="button" disabled>Salin Tabel Markdown</button>
+      <span class="status" id="benchStatus">Siap menguji n = [100, 200, 400, 600, 800, 1000] (rata-rata 5x jalan).</span>
+    </div>
   </section>
 
   <section class="grid">
     <div class="box">
-      <table id="tbl">
-        <thead><tr><th>n</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th></tr></thead>
-        <tbody><tr><td colspan="3" style="text-align:left;color:var(--muted)">Belum ada hasil. Klik Jalankan pengukuran.</td></tr></tbody>
+      <table id="benchTbl">
+        <thead>
+          <tr><th>n</th><th class="num">Shell (ms)</th><th class="num">Shell Cmp</th><th class="num">Quick (ms)</th><th class="num">Quick Cmp</th></tr>
+        </thead>
+        <tbody><tr><td colspan="5" style="color:var(--muted)">Belum ada data benchmark.</td></tr></tbody>
       </table>
     </div>
     <div class="box">
-      <canvas id="cv" aria-label="Grafik running time"></canvas>
-      <div class="legend"><span style="--c:#2b2a8f">Iteratif</span><span style="--c:#c00000">Rekursif</span></div>
+      <canvas id="cv"></canvas>
+      <div class="legend">
+        <span style="--c:#2b2a8f">Shell Sort (Iteratif)</span>
+        <span style="--c:#c00000">Quick Sort (Rekursif)</span>
+      </div>
     </div>
   </section>
 
   <section class="box">
-    <b>Tabel untuk README (bagian 7)</b>
-    <pre id="md">| n (ukuran masukan) | Iteratif (ms) | Rekursif (ms) |
-|---|---|---|</pre>
+    <b>Tabel Markdown untuk README.md</b>
+    <pre id="mdOut">| n | Shell Sort (ms) | Shell Comparisons | Quick Sort (ms) | Quick Comparisons |
+|---|---|---|---|---|</pre>
   </section>
 </main>
 
-<script src="algoritma.js"></script>
+<script src="strategies/SortStrategy.js"></script>
+<script src="strategies/ShellSortStrategy.js"></script>
+<script src="strategies/QuickSortStrategy.js"></script>
+<script src="strategies/SorterContext.js"></script>
+<script src="benchmark.js"></script>
 <script>
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  let hasil = [];
+  const shellStrategy = new ShellSortStrategy();
+  const quickStrategy = new QuickSortStrategy();
+  const sorter = new InventorySorter(shellStrategy);
 
-  function ukur(fn, data) {
-    let total = 0;
-    for (let k = 0; k < ULANG; k++) {
-      const t0 = performance.now();
-      fn(data);
-      total += performance.now() - t0;
-    }
-    return total / ULANG;
+  let masterData = [];
+  let benchResults = [];
+
+  function onDatasetLoaded(rows, sourceLabel) {
+    masterData = rows;
+    $("dsStatus").innerHTML = `Dataset siap: <b>${rows.length} produk</b> (${sourceLabel}) ✓`;
+    $("btnSort").disabled = false;
+    $("btnBench").disabled = false;
   }
 
-  function gambar() {
+  // Otomatis load dari folder ../data/ saat pakai Live Server
+  fetch("../data/Grocery_Inventory_and_Sales_Dataset.csv")
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(text => onDatasetLoaded(parseGroceryCSV(text), "otomatis dari folder data/"))
+    .catch(() => {
+      $("dsStatus").textContent = "Tidak bisa load otomatis (buka via VS Code Live Server, atau pilih file CSV manual di sebelah →)";
+    });
+
+  // Fallback upload CSV manual
+  $("csvFile").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => onDatasetLoaded(parseGroceryCSV(ev.target.result), file.name);
+    reader.readAsText(file);
+  };
+
+  // Fitur 1: Urutkan Produk
+  $("btnSort").onclick = () => {
+    const mode = $("algoSelect").value;
+    const limit = parseInt($("limitSelect").value, 10);
+    const subset = sampleDataset(masterData, limit);
+
+    sorter.setStrategy(mode === "shell" ? shellStrategy : quickStrategy);
+    const res = sorter.executeSort(subset, compareByCategory);
+
+    $("sortMetrics").style.display = "grid";
+    $("mAlgo").textContent = res.algorithm;
+    $("mTime").textContent = `${res.executionTimeMs.toFixed(4)} ms`;
+    $("mComp").textContent = res.comparisons.toLocaleString("id-ID");
+    $("mCount").textContent = `${res.sortedData.length} item`;
+
+    const tb = $("productTbl").querySelector("tbody");
+    tb.innerHTML = "";
+    // Tampilkan maksimal 150 baris pertama di tabel UI agar browser tetap ringan
+    const previewCount = Math.min(res.sortedData.length, 150);
+    for (let i = 0; i < previewCount; i++) {
+      const p = res.sortedData[i];
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${i + 1}</td><td><span class="badge">${p.category}</span></td><td>${p.productName}</td><td>${p.supplier}</td><td class="num">${p.stock}</td><td class="num">${p.unitPrice}</td>`;
+      tb.appendChild(tr);
+    }
+  };
+
+  // Fitur 2: Benchmark 6 Ukuran x Skenario
+  function drawChart() {
     const cv = $("cv"), dpr = window.devicePixelRatio || 1;
     cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
     const c = cv.getContext("2d"); c.scale(dpr, dpr);
-    const W = cv.clientWidth, H = cv.clientHeight, L = 64, R = 16, Tp = 16, B = 44;
+    const W = cv.clientWidth, H = cv.clientHeight, L = 66, R = 16, T = 16, B = 42;
     c.clearRect(0, 0, W, H);
-    if (!hasil.length) return;
-    const maxN = Math.max(...hasil.map(h => h.n)), maxT = Math.max(...hasil.flatMap(h => [h.it, h.rek])) * 1.1 || 1;
-    const X = n => L + (n / maxN) * (W - L - R), Y = t => H - B - (t / maxT) * (H - B - Tp);
+    if (!benchResults.length) return;
+
+    const maxN = Math.max(...benchResults.map(r => r.n));
+    const maxT = Math.max(...benchResults.flatMap(r => [r.shellMs, r.quickMs])) * 1.15 || 1;
+    const X = n => L + (n / maxN) * (W - L - R);
+    const Y = t => H - B - (t / maxT) * (H - B - T);
+
     c.strokeStyle = "#e2e2ee"; c.fillStyle = "#5b5b75"; c.font = "12px system-ui"; c.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const t = maxT * i / 4, y = Y(t);
       c.beginPath(); c.moveTo(L, y); c.lineTo(W - R, y); c.stroke();
-      c.textAlign = "right"; c.fillText(t.toFixed(t < 1 ? 3 : 1) + " ms", L - 6, y + 4);
+      c.textAlign = "right"; c.fillText(t.toFixed(t < 1 ? 3 : 2) + " ms", L - 6, y + 4);
     }
     c.textAlign = "center";
-    let lastX = -1e9;
-    hasil.forEach(h => { const x = X(h.n); if (x - lastX < 34) return; lastX = x; c.fillText(h.n >= 1000 ? (h.n / 1000) + "k" : h.n, x, H - B + 18); });
-    c.fillText("n (ukuran masukan)", L + (W - L - R) / 2, H - 6);
-    [["it", "#2b2a8f"], ["rek", "#c00000"]].forEach(([k, col]) => {
+    benchResults.forEach(r => c.fillText(r.n, X(r.n), H - B + 18));
+    c.fillText("n (jumlah produk)", L + (W - L - R) / 2, H - 6);
+
+    [["shellMs", "#2b2a8f"], ["quickMs", "#c00000"]].forEach(([key, col]) => {
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.5; c.beginPath();
-      hasil.forEach((h, i) => (i ? c.lineTo : c.moveTo).call(c, X(h.n), Y(h[k])));
+      benchResults.forEach((r, i) => (i ? c.lineTo : c.moveTo).call(c, X(r.n), Y(r[key])));
       c.stroke();
-      hasil.forEach(h => { c.beginPath(); c.arc(X(h.n), Y(h[k]), 3.5, 0, 7); c.fill(); });
+      benchResults.forEach(r => { c.beginPath(); c.arc(X(r.n), Y(r[key]), 3.5, 0, Math.PI * 2); c.fill(); });
     });
   }
 
-  function tampil() {
-    const tb = $("tbl").querySelector("tbody"); tb.textContent = "";
-    hasil.forEach(h => {
-      const tr = document.createElement("tr");
-      [h.n.toLocaleString("id-ID"), h.it.toFixed(4), h.rek.toFixed(4)].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-      tb.appendChild(tr);
-    });
-    $("md").textContent = "| n (ukuran masukan) | Iteratif (ms) | Rekursif (ms) |\n|---|---|---|\n" + hasil.map(h => `| ${h.n} | ${h.it.toFixed(4)} | ${h.rek.toFixed(4)} |`).join("\n");
-    gambar();
-  }
+  $("btnBench").onclick = async () => {
+    const scenario = $("scenarioSelect").value;
+    $("btnBench").disabled = true; $("btnCopy").disabled = true;
+    benchResults = [];
 
-  $("run").onclick = async () => {
-    $("run").disabled = true; $("copy").disabled = true; hasil = [];
     for (const n of UKURAN_N) {
-      $("status").textContent = `Mengukur n = ${n.toLocaleString("id-ID")}…`;
-      await new Promise(r => setTimeout(r, 30));
-      const data = buatData(n);
-      if (versiIteratif(data) !== versiRekursif(data)) { $("status").textContent = `Hasil iteratif dan rekursif BERBEDA pada n = ${n}. Periksa algoritmamu.`; $("run").disabled = false; return; }
-      try { hasil.push({ n, it: ukur(versiIteratif, data), rek: ukur(versiRekursif, data) }); }
-      catch (e) { $("status").textContent = `Gagal pada n = ${n}: ${e.message}. Rekursi terlalu dalam? Kurangi n atau ubah rekursinya.`; break; }
-      tampil();
+      $("benchStatus").textContent = `Mengukur skenario ${scenario.toUpperCase()} untuk n = ${n}...`;
+      await new Promise(r => setTimeout(r, 25));
+
+      const dataShell = prepareScenarioData(masterData, n, scenario, "shell");
+      const dataQuick = prepareScenarioData(masterData, n, scenario, "quick");
+
+      const resShell = measureStrategy(sorter, shellStrategy, dataShell);
+      const resQuick = measureStrategy(sorter, quickStrategy, dataQuick);
+
+      benchResults.push({
+        n,
+        shellMs: resShell.avgMs,
+        shellCmp: resShell.comparisons,
+        quickMs: resQuick.avgMs,
+        quickCmp: resQuick.comparisons
+      });
+
+      const tb = $("benchTbl").querySelector("tbody");
+      tb.innerHTML = benchResults.map(r =>
+        `<tr><td>${r.n}</td><td class="num">${r.shellMs.toFixed(4)}</td><td class="num">${r.shellCmp.toLocaleString("id-ID")}</td><td class="num">${r.quickMs.toFixed(4)}</td><td class="num">${r.quickCmp.toLocaleString("id-ID")}</td></tr>`
+      ).join("");
+
+      $("mdOut").textContent =
+        `| n | Shell Sort (ms) | Shell Comparisons | Quick Sort (ms) | Quick Comparisons |\n|---|---|---|---|---|\n` +
+        benchResults.map(r => `| ${r.n} | ${r.shellMs.toFixed(4)} | ${r.shellCmp} | ${r.quickMs.toFixed(4)} | ${r.quickCmp} |`).join("\n");
+      drawChart();
     }
-    $("status").textContent = `Selesai: ${hasil.length} ukuran n diukur, masing-masing diulang ${ULANG} kali. Hasil iteratif dan rekursif sama ✓`;
-    $("run").disabled = false; $("copy").disabled = !hasil.length;
+
+    $("benchStatus").textContent = `Benchmark selesai (${scenario.toUpperCase()}, 6 ukuran data, rata-rata ${ULANG}x) ✓`;
+    $("btnBench").disabled = false; $("btnCopy").disabled = false;
   };
-  $("copy").onclick = () => navigator.clipboard.writeText($("md").textContent).then(() => $("status").textContent = "Tabel tersalin. Tempel di README bagian 7.", () => $("status").textContent = "Tidak bisa menyalin otomatis. Blok teks di kotak bawah lalu salin manual.");
-  window.addEventListener("resize", gambar);
+
+  $("btnCopy").onclick = () => navigator.clipboard.writeText($("mdOut").textContent).then(
+    () => $("benchStatus").textContent = "Tabel Markdown tersalin! Tinggal tempel ke README.md.",
+    () => $("benchStatus").textContent = "Gagal menyalin otomatis, blok manual dari kotak bawah."
+  );
+  window.addEventListener("resize", drawChart);
 })();
 </script>
 </body>
